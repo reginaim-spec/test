@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 집 장보기</title>
+<style>
+  :root {
+    --bg: #eaf7ef;
+    --bg2: #d9f2e4;
+    --card: #ffffff;
+    --green: #2e9e5b;
+    --green-dark: #1f7a43;
+    --green-soft: #c9ecd6;
+    --text: #1f3b2c;
+    --muted: #7a9886;
+    --line: #e2f0e7;
+    --danger: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: linear-gradient(180deg, var(--bg2), var(--bg) 240px);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  h1 { margin: 0; font-size: 28px; color: var(--green-dark); }
+  h1 span { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    border: none; border-radius: 999px; padding: 10px 18px;
+    background: var(--green); color: #fff; font-weight: 600;
+  }
+  .btn:hover { background: var(--green-dark); }
+  .btn.ghost { background: #fff; color: var(--green-dark); border: 2px solid var(--green-soft); }
+  .btn.ghost:hover { background: var(--green-soft); }
+
+  .add {
+    background: var(--card); border-radius: 20px; padding: 16px;
+    box-shadow: 0 4px 16px rgba(46,158,91,.10);
+    display: grid; grid-template-columns: 2fr 1.4fr 1.4fr auto; gap: 10px;
+    margin-bottom: 20px;
+  }
+  .add input, .add select {
+    font: inherit; padding: 10px 14px; border-radius: 12px;
+    border: 2px solid var(--line); background: #f8fcf9; color: var(--text); min-width: 0;
+  }
+  .add input:focus, .add select:focus { outline: none; border-color: var(--green); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .cat {
+    background: var(--card); border-radius: 20px; padding: 16px 16px 10px;
+    box-shadow: 0 4px 16px rgba(46,158,91,.10);
+  }
+  .cat h2 {
+    margin: 0 0 8px; font-size: 18px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .cat h2 small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 4px; border-top: 1px solid var(--line);
+  }
+  li:first-child { border-top: none; }
+  .chk {
+    flex: none; width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--green); background: #fff; padding: 0;
+    display: grid; place-items: center; color: #fff; font-size: 14px;
+  }
+  li.done .chk { background: var(--green); }
+  .body { flex: 1; min-width: 0; cursor: pointer; }
+  .name { font-size: 16px; }
+  .memo {
+    display: inline-block; margin-left: 6px; font-size: 13px; color: var(--green-dark);
+    background: var(--green-soft); border-radius: 999px; padding: 1px 8px; cursor: text;
+  }
+  .memo.empty { background: transparent; color: var(--muted); opacity: 0; }
+  li:hover .memo.empty { opacity: 1; }
+  li.done .name { text-decoration: line-through; color: var(--muted); }
+  li.done { opacity: .6; }
+  .memo-edit {
+    font: inherit; font-size: 13px; padding: 2px 8px; border-radius: 8px;
+    border: 2px solid var(--green); width: 120px; margin-left: 6px;
+  }
+  .del {
+    flex: none; border: none; background: none; color: var(--muted);
+    font-size: 18px; width: 28px; height: 28px; border-radius: 50%;
+  }
+  .del:hover { background: #fdecec; color: var(--danger); }
+  .empty-msg { color: var(--muted); font-size: 14px; padding: 8px 4px; }
+
+  @media (max-width: 640px) {
+    .add { grid-template-columns: 1fr 1fr; }
+    .add input[name="name"] { grid-column: 1 / -1; }
+    .add .btn { grid-column: 1 / -1; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🛒 우리 집 장보기 <span id="count"></span></h1>
+    <button class="btn ghost" id="reset">🔄 체크 모두 풀기</button>
+  </header>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <input name="name" placeholder="살 것 (예: 콩나물)" required>
+    <input name="memo" placeholder="수량·메모 (선택)">
+    <select name="cat"></select>
+    <button class="btn" type="submit">＋ 추가</button>
+  </form>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const KEY = "jangbogi-v1";
+const CATS = [
+  { id: "veg",   label: "🥬 채소·과일" },
+  { id: "meat",  label: "🥩 고기·생선" },
+  { id: "dairy", label: "🥛 유제품·달걀" },
+  { id: "food",  label: "🍞 가공·간편식" },
+  { id: "sauce", label: "🧂 양념·조미료" },
+  { id: "home",  label: "🧻 생활용품" },
+];
+const DEFAULTS = {
+  veg: ["대파", "양파", "감자", "사과"],
+  meat: ["돼지고기", "닭고기", "고등어"],
+  dairy: ["우유", "달걀", "요거트"],
+  food: ["두부", "라면", "빵", "김"],
+  sauce: ["간장", "식용유", "설탕"],
+  home: ["휴지", "주방세제", "쓰레기봉투"],
+};
+
+let nextId = 1;
+function makeItem(cat, name, memo = "") {
+  return { id: Date.now().toString(36) + "-" + (nextId++), cat, name, memo, done: false };
+}
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch (e) {}
+  const items = [];
+  for (const c of CATS) for (const n of DEFAULTS[c.id]) items.push(makeItem(c.id, n));
+  return items;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+}
+
+let items = load();
+save();
+
+const grid = document.getElementById("grid");
+const form = document.getElementById("addForm");
+const sel = form.elements.cat;
+sel.innerHTML = CATS.map(c => `<option value="${c.id}">${c.label}</option>`).join("");
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function render() {
+  const total = items.length, done = items.filter(i => i.done).length;
+  document.getElementById("count").textContent = total ? `${total}개 중 ${done}개 담음` : "";
+  grid.innerHTML = CATS.map(c => {
+    const list = items.filter(i => i.cat === c.id);
+    // 안 산 것 위, 산 것 아래 (각각 원래 순서 유지)
+    const sorted = [...list.filter(i => !i.done), ...list.filter(i => i.done)];
+    const left = list.filter(i => !i.done).length;
+    const lis = sorted.map(i => `
+      <li data-id="${i.id}" class="${i.done ? "done" : ""}">
+        <button class="chk" data-act="toggle" aria-label="체크">${i.done ? "✓" : ""}</button>
+        <div class="body" data-act="toggle">
+          <span class="name">${esc(i.name)}</span><span class="memo ${i.memo ? "" : "empty"}" data-act="memo" title="눌러서 메모 고치기">${i.memo ? esc(i.memo) : "+ 메모"}</span>
+        </div>
+        <button class="del" data-act="del" aria-label="삭제" title="삭제">×</button>
+      </li>`).join("");
+    return `<section class="cat">
+      <h2>${c.label} <small>${list.length ? `남은 것 ${left}개` : ""}</small></h2>
+      <ul>${lis || `<li class="empty-msg">아직 항목이 없어요</li>`}</ul>
+    </section>`;
+  }).join("");
+}
+
+grid.addEventListener("click", e => {
+  const actEl = e.target.closest("[data-act]");
+  const li = e.target.closest("li[data-id]");
+  if (!actEl || !li) return;
+  const item = items.find(i => i.id === li.dataset.id);
+  if (!item) return;
+  const act = actEl.dataset.act;
+  if (act === "toggle") {
+    item.done = !item.done;
+  } else if (act === "del") {
+    items = items.filter(i => i !== item);
+  } else if (act === "memo") {
+    e.stopPropagation();
+    editMemo(actEl, item);
+    return;
+  }
+  save(); render();
+});
+
+function editMemo(span, item) {
+  const input = document.createElement("input");
+  input.className = "memo-edit";
+  input.value = item.memo;
+  input.placeholder = "예: 2개";
+  span.replaceWith(input);
+  input.focus();
+  let finished = false;
+  const finish = (keep) => {
+    if (finished) return; finished = true;
+    if (keep) { item.memo = input.value.trim(); save(); }
+    render();
+  };
+  input.addEventListener("click", ev => ev.stopPropagation());
+  input.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") finish(true);
+    if (ev.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const name = form.elements.name.value.trim();
+  if (!name) return;
+  items.push(makeItem(sel.value, name, form.elements.memo.value.trim()));
+  save(); render();
+  form.elements.name.value = "";
+  form.elements.memo.value = "";
+  form.elements.name.focus();
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!items.some(i => i.done)) return;
+  if (confirm("체크한 것을 모두 풀까요? 항목은 그대로 남아요.")) {
+    items.forEach(i => i.done = false);
+    save(); render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<title>우리 집 장보기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+  /* 레이아웃: 위에 추가 막대, 아래 종류별 카드가 자동으로 줄바꿈되는 격자 */
+  :root {
+    --bg: #e6f5ec;
+    --bg-top: #d3efdf;
+    --card: #ffffff;
+    --field: #f5fbf7;
+    --line: #dcefe3;
+    --text: #1d3a2a;
+    --muted: #6f8f7c;
+    --green: #2b9a58;
+    --green-strong: #1f7a43;
+    --green-soft: #cdeedb;
+    --on-green: #ffffff;
+    --danger: #c9443f;
+    --danger-soft: #fbe7e6;
+    --shadow: 0 4px 18px rgba(43, 154, 88, .12);
+    --font-display: "Do Hyeon", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+    --font-body: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1d15; --bg-top: #132a1d; --card: #172a1f; --field: #1c3326; --line: #24402f;
+      --text: #e3f3e8; --muted: #8fb19c; --green: #4cc47e; --green-strong: #6fd897;
+      --green-soft: #1f4a31; --on-green: #0b1a11; --danger: #f07a74; --danger-soft: #3a1d1c;
+      --shadow: 0 4px 18px rgba(0, 0, 0, .35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1d15; --bg-top: #132a1d; --card: #172a1f; --field: #1c3326; --line: #24402f;
+    --text: #e3f3e8; --muted: #8fb19c; --green: #4cc47e; --green-strong: #6fd897;
+    --green-soft: #1f4a31; --on-green: #0b1a11; --danger: #f07a74; --danger-soft: #3a1d1c;
+    --shadow: 0 4px 18px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: linear-gradient(180deg, var(--bg-top), var(--bg) 260px) var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 980px; margin: 0 auto;
+    padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; color: var(--green-strong); text-wrap: balance; }
+  .count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .head-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  .btn { border: none; border-radius: 999px; padding: 10px 18px; background: var(--green); color: var(--on-green); font-weight: 600; }
+  .btn:hover { background: var(--green-strong); }
+  .btn.ghost { background: var(--card); color: var(--green-strong); border: 2px solid var(--green-soft); }
+  .btn.ghost:hover { background: var(--green-soft); }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .notice {
+    border-radius: 14px; padding: 10px 14px; background: var(--card); border: 2px dashed var(--green-soft);
+    color: var(--muted); font-size: 14px;
+  }
+  .confirm {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--card); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .confirm p { margin: 0; flex: 1 1 220px; }
+
+  .add {
+    background: var(--card); border-radius: 20px; padding: 14px; box-shadow: var(--shadow);
+    display: grid; grid-template-columns: 2fr 1.4fr 1.4fr auto; gap: 10px;
+  }
+  .add input, .add select {
+    font: inherit; padding: 10px 14px; border-radius: 12px; min-width: 0;
+    border: 2px solid var(--line); background: var(--field); color: var(--text);
+  }
+  .add input:focus, .add select:focus { border-color: var(--green); outline: none; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+  .cat { background: var(--card); border-radius: 20px; padding: 14px 14px 8px; box-shadow: var(--shadow); min-width: 0; }
+  .cat h2 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 400; font-size: 21px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cat h2 small { font-family: var(--font-body); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.item { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--line); }
+  li.item:first-child { border-top: none; }
+  .chk {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; padding: 0;
+    border: 2px solid var(--green); background: var(--card); color: var(--on-green);
+    display: grid; place-items: center; font-size: 14px; line-height: 1;
+  }
+  li.done .chk { background: var(--green); }
+  .body { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: anywhere; }
+  .name { font-size: 16px; }
+  li.done .name { text-decoration: line-through; color: var(--muted); }
+  li.done { opacity: .65; }
+  .memo {
+    display: inline-block; margin-left: 6px; font-size: 13px; border: none; cursor: text;
+    background: var(--green-soft); color: var(--green-strong); border-radius: 999px; padding: 1px 9px;
+  }
+  .memo.empty { background: transparent; color: var(--muted); opacity: .0; }
+  li.item:hover .memo.empty, .memo.empty:focus-visible { opacity: 1; }
+  @media (hover: none) { .memo.empty { opacity: .7; } }
+  .memo-edit { font: inherit; font-size: 13px; padding: 3px 8px; margin-left: 6px; width: 130px; max-width: 60%; border-radius: 8px; border: 2px solid var(--green); background: var(--field); color: var(--text); }
+  .del { flex: none; border: none; background: none; color: var(--muted); font-size: 20px; width: 30px; height: 30px; border-radius: 50%; line-height: 1; }
+  .del:hover { background: var(--danger-soft); color: var(--danger); }
+  .empty-msg { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+  .readonly .add, .readonly .del, .readonly #resetBtn { display: none; }
+  .readonly .chk, .readonly .body { cursor: default; }
+
+  @media (max-width: 640px) {
+    .add { grid-template-columns: 1fr 1fr; }
+    #itemName, .add .btn { grid-column: 1 / -1; }
+    h1 { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chk, .btn, .del { transition: background .15s, color .15s; }
+  }
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <div class="head-left">
+      <h1>🛒 우리 집 장보기</h1>
+      <span class="count" id="count"></span>
+    </div>
+    <button class="btn ghost" id="resetBtn" type="button">🔄 체크 모두 풀기</button>
+  </header>
+
+  <div class="confirm" id="confirmBox" hidden>
+    <p>체크한 것을 모두 풀까요? 항목은 그대로 남아요.</p>
+    <button class="btn danger" id="confirmYes" type="button">모두 풀기</button>
+    <button class="btn ghost" id="confirmNo" type="button">그만두기</button>
+  </div>
+
+  <div class="notice" id="notice">목록을 불러오는 중이에요…</div>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <input id="itemName" name="name" placeholder="살 것 (예: 콩나물)" required maxlength="40">
+    <input id="itemMemo" name="memo" placeholder="수량·메모 (선택)" maxlength="30">
+    <select id="itemCat" name="cat"></select>
+    <button class="btn" type="submit">＋ 추가</button>
+  </form>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const CATS = [
+  { id: "veg",   label: "🥬 채소·과일" },
+  { id: "meat",  label: "🥩 고기·생선" },
+  { id: "dairy", label: "🥛 유제품·달걀" },
+  { id: "food",  label: "🍞 가공·간편식" },
+  { id: "sauce", label: "🧂 양념·조미료" },
+  { id: "home",  label: "🧻 생활용품" },
+];
+const app = document.getElementById("app");
+const grid = document.getElementById("grid");
+const form = document.getElementById("addForm");
+const notice = document.getElementById("notice");
+const sel = document.getElementById("itemCat");
+sel.innerHTML = CATS.map(c => `<option value="${c.id}">${c.label}</option>`).join("");
+
+let db = null, col = null;
+let items = [];          // {id, name, cat, memo, done, createdAt}
+let loaded = false;
+let canWrite = true;
+let editingId = null;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function showNotice(msg) { notice.textContent = msg; notice.hidden = !msg; }
+
+function render() {
+  if (editingId) return; // 메모 고치는 중에는 다시 그리지 않기
+  const total = items.length, done = items.filter(i => i.done).length;
+  document.getElementById("count").textContent = total ? `${total}개 중 ${done}개 담음` : "";
+  grid.innerHTML = CATS.map(c => {
+    const list = items.filter(i => i.cat === c.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const sorted = [...list.filter(i => !i.done), ...list.filter(i => i.done)];
+    const left = list.length - list.filter(i => i.done).length;
+    const lis = sorted.map(i => `
+      <li class="item ${i.done ? "done" : ""}" data-id="${esc(i.id)}">
+        <button class="chk" data-act="toggle" type="button" aria-label="${esc(i.name)} 체크">${i.done ? "✓" : ""}</button>
+        <div class="body" data-act="toggle">
+          <span class="name">${esc(i.name)}</span><button type="button" class="memo ${i.memo ? "" : "empty"}" data-act="memo" title="눌러서 메모 고치기">${i.memo ? esc(i.memo) : "+ 메모"}</button>
+        </div>
+        <button class="del" data-act="del" type="button" aria-label="${esc(i.name)} 삭제" title="삭제">×</button>
+      </li>`).join("");
+    return `<section class="cat">
+      <h2>${c.label} <small>${list.length ? `남은 것 ${left}개` : ""}</small></h2>
+      <ul>${lis || `<li class="empty-msg">${loaded ? "아직 항목이 없어요. 위에서 추가해 보세요." : "불러오는 중…"}</li>`}</ul>
+    </section>`;
+  }).join("");
+}
+render();
+
+async function write(fn) {
+  if (!col) return;
+  try { await fn(); }
+  catch (e) {
+    if (e && e.code === "invalid_argument") { setReadOnly(); }
+    else if (e && e.code === "quota_exceeded") { showNotice("저장 공간이 가득 찼어요. 필요 없는 항목을 지운 뒤 다시 해 주세요."); }
+    else { showNotice("저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."); }
+  }
+}
+function setReadOnly() {
+  canWrite = false;
+  app.classList.add("readonly");
+  showNotice("이 목록은 볼 수만 있어요. 체크하거나 고치려면 만든 사람에게 수정 권한을 받아 주세요.");
+}
+
+grid.addEventListener("click", e => {
+  const actEl = e.target.closest("[data-act]");
+  const li = e.target.closest("li[data-id]");
+  if (!actEl || !li || !canWrite || !col) return;
+  const item = items.find(i => i.id === li.dataset.id);
+  if (!item) return;
+  const act = actEl.dataset.act;
+  if (act === "toggle") {
+    item.done = !item.done; render();
+    write(() => col.doc(item.id).update({ done: item.done }));
+  } else if (act === "del") {
+    items = items.filter(i => i !== item); render();
+    write(() => col.doc(item.id).delete());
+  } else if (act === "memo") {
+    e.stopPropagation();
+    editMemo(actEl, item);
+  }
+});
+
+function editMemo(btn, item) {
+  editingId = item.id;
+  const input = document.createElement("input");
+  input.className = "memo-edit";
+  input.id = "memo-" + item.id;
+  input.value = item.memo || "";
+  input.placeholder = "예: 2개";
+  input.maxLength = 30;
+  btn.replaceWith(input);
+  input.focus();
+  let finished = false;
+  const finish = keep => {
+    if (finished) return; finished = true;
+    editingId = null;
+    const v = input.value.trim();
+    if (keep && v !== (item.memo || "")) {
+      item.memo = v;
+      write(() => col.doc(item.id).update({ memo: v }));
+    }
+    render();
+  };
+  input.addEventListener("click", ev => ev.stopPropagation());
+  input.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+    if (ev.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (!col || !canWrite) return;
+  const name = form.elements.name.value.trim();
+  if (!name) return;
+  const data = { name, cat: sel.value, memo: form.elements.memo.value.trim(), done: false, createdAt: Date.now() };
+  const ref = col.doc();
+  items.push({ id: ref.id, ...data }); render();
+  write(() => ref.set(data));
+  form.elements.name.value = "";
+  form.elements.memo.value = "";
+  form.elements.name.focus();
+});
+
+const confirmBox = document.getElementById("confirmBox");
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!items.some(i => i.done)) { showNotice("체크한 항목이 없어요."); setTimeout(() => { if (notice.textContent === "체크한 항목이 없어요.") showNotice(""); }, 2000); return; }
+  confirmBox.hidden = false;
+  document.getElementById("confirmYes").focus();
+});
+document.getElementById("confirmNo").addEventListener("click", () => { confirmBox.hidden = true; });
+document.getElementById("confirmYes").addEventListener("click", async () => {
+  confirmBox.hidden = true;
+  const doneOnes = items.filter(i => i.done);
+  doneOnes.forEach(i => i.done = false); render();
+  for (const i of doneOnes) await write(() => col.doc(i.id).update({ done: false }));
+});
+
+(async () => {
+  const claude = window.claude;
+  if (!claude || !claude.use) { showNotice("이 페이지는 Claude에서 열어야 목록이 보여요."); loaded = true; render(); return; }
+  db = await claude.use("db");
+  if (!db) {
+    loaded = true; render();
+    showNotice("목록을 불러올 수 없어요. Claude에 로그인한 뒤 다시 열어 주세요.");
+    app.classList.add("readonly"); canWrite = false;
+    return;
+  }
+  col = db.collection("items");
+  const timer = setTimeout(() => {
+    showNotice(loaded ? "인터넷이 불안정해서 최신 내용이 아닐 수 있어요." : "목록을 아직 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");
+  }, 10000);
+  col.onSnapshot(snap => {
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata.fromCache) { clearTimeout(timer); loaded = true; if (notice.textContent.startsWith("목록을") || notice.textContent.startsWith("인터넷")) showNotice(""); }
+    render();
+  }, err => {
+    clearTimeout(timer); loaded = true; render();
+    showNotice("목록 연결이 끊겼어요. 페이지를 새로 열어 주세요.");
+  });
+
+  try {
+    const user = await claude.use("user");
+    const can = user ? await user.can("data.write") : null;
+    if (can === false) setReadOnly();
+  } catch (e) {}
+})();
+</script>
